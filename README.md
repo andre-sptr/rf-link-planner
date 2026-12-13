@@ -1,6 +1,6 @@
 # LinkSight RF — RF Link Budget & Fresnel Zone Planner
 
-Interactive browser-based RF engineering workbench ([`rf.andresptr.site`](https://rf.andresptr.site)) for planning **Point-to-Point (PtP)** and **Single-Repeater Relay (`TX → Repeater → RX`)** VHF, UHF, 915 MHz SCADA, and 5.8 GHz microwave links over real topographic elevation data.
+Interactive browser-based RF engineering workbench ([`rf.andresptr.id`](https://rf.andresptr.id)) for planning **Point-to-Point (PtP)** and **Single-Repeater Relay (`TX → Repeater → RX`)** VHF, UHF, 915 MHz SCADA, and 5.8 GHz microwave links over real topographic elevation data.
 
 ## Highlights
 
@@ -86,7 +86,7 @@ npm run dev:web
    pm2 start deploy/ecosystem.config.cjs
    pm2 save
    ```
-2. Create the static website (`rf.andresptr.site`) in 1Panel with SSL enabled, include `deploy/openresty-proxy.conf` for the `/api` reverse proxy and `deploy/openresty-site-headers.inc` for security/CSP headers (allowing MapLibre web workers plus OpenFreeMap, Mapterhorn, and ESRI tile origins), then build and sync the static bundle:
+2. Create the static website (`rf.andresptr.id`) in 1Panel with SSL enabled, include `deploy/openresty-proxy.conf` for the `/api` reverse proxy and `deploy/openresty-site-headers.inc` for security/CSP headers (allowing MapLibre web workers plus OpenFreeMap, Mapterhorn, and ESRI tile origins), then build and sync the static bundle:
    ```bash
    npm run build
    bash deploy/sync-web.sh

@@ -61,7 +61,7 @@ export function App() {
     }
   }, []);
 
-  const parsed = new URL(routeUrl, 'https://rf.andresptr.site');
+  const parsed = new URL(routeUrl, 'https://rf.andresptr.id');
   const showWorkbench = isWorkbenchLocation({
     pathname: parsed.pathname,
     search: parsed.search,

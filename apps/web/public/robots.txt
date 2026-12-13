@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rf.andresptr.site/sitemap.xml
+Sitemap: https://rf.andresptr.id/sitemap.xml

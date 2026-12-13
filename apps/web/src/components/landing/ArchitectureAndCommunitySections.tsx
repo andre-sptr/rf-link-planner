@@ -731,7 +731,7 @@ export function ArchitectureAndCommunitySections({
                   </li>
                   <li>
                     <a
-                      href="https://andresptr.site/"
+                      href="https://andresptr.id/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[var(--ls-dark-ink)] no-underline hover:underline"
