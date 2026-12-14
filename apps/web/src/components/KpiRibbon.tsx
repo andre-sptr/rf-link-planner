@@ -100,7 +100,7 @@ export function KpiRibbon({
     <section
       aria-label="Link telemetry summary"
       data-inspector-open={inspectorOpen ? 'true' : 'false'}
-      className="rf-kpi-hud rf-hud-surface rounded-xl px-1.5 py-1 grid grid-cols-2 sm:grid-cols-3 shrink-0 pointer-events-auto"
+      className="rf-kpi-hud rf-hud-surface rounded-xl px-1.5 py-1 grid grid-cols-3 w-full sm:w-auto sm:shrink-0 pointer-events-auto"
     >
       {/* Overall Verdict */}
       <div className="flex items-center gap-1 px-1 py-0.5 shrink-0">
@@ -117,7 +117,7 @@ export function KpiRibbon({
         </div>
       </div>
 
-      <span className="hidden lg:inline-block rf-toolbar-sep" aria-hidden="true" />
+      <span className="rf-toolbar-sep max-lg:!hidden" aria-hidden="true" />
 
       {/* Path Distance */}
       <div className="px-1.5 py-0.5 flex flex-col justify-center shrink-0">
@@ -129,7 +129,7 @@ export function KpiRibbon({
         </div>
       </div>
 
-      <span className="hidden lg:inline-block rf-toolbar-sep" aria-hidden="true" />
+      <span className="rf-toolbar-sep max-lg:!hidden" aria-hidden="true" />
 
       {/* Active Hop RSL */}
       <div className="px-1.5 py-0.5 flex flex-col justify-center shrink-0">
@@ -141,7 +141,7 @@ export function KpiRibbon({
         </div>
       </div>
 
-      <span className="hidden lg:inline-block rf-toolbar-sep" aria-hidden="true" />
+      <span className="rf-toolbar-sep max-lg:!hidden" aria-hidden="true" />
 
       {/* Fade Margin (Preserve immediate nextElementSibling contract for tests!) */}
       <div
@@ -167,7 +167,7 @@ export function KpiRibbon({
         </div>
       </div>
 
-      <span className="hidden lg:inline-block rf-toolbar-sep" aria-hidden="true" />
+      <span className="rf-toolbar-sep max-lg:!hidden" aria-hidden="true" />
 
       {/* Min 1st Fresnel */}
       <div
@@ -192,7 +192,7 @@ export function KpiRibbon({
         </div>
       </div>
 
-      <span className="hidden xl:inline-block rf-toolbar-sep" aria-hidden="true" />
+      <span className="rf-toolbar-sep max-lg:!hidden" aria-hidden="true" />
 
       {/* Elevation DEM */}
       <div

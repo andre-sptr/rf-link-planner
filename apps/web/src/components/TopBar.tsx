@@ -144,7 +144,7 @@ export function TopBar({
       }}
     >
       {/* Left Brand & Context Floating Pill */}
-      <div className="rf-hud-surface rounded-xl px-2 py-1 flex items-center gap-1.5 min-w-0 shrink-0 pointer-events-auto">
+      <div className="rf-hud-surface rounded-xl px-2 py-1 flex flex-wrap sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto min-w-0 sm:shrink-0 pointer-events-auto">
         <a
           href="/"
           onClick={(e) => {
@@ -166,13 +166,13 @@ export function TopBar({
 
         <span className="hidden sm:inline-block rf-toolbar-sep" aria-hidden="true" />
 
-        <div className="rf-select-wrap min-w-0">
+        <div className="rf-select-wrap min-w-0 flex-1 sm:flex-initial">
           <label className="sr-only" htmlFor="preset-select">
             Demo Scenario Preset
           </label>
           <select
             id="preset-select"
-            className="rf-input rf-select w-full max-w-[148px] xl:max-w-[184px] 2xl:max-w-[230px] text-xs font-medium py-1"
+            className="rf-input rf-select w-full sm:max-w-[148px] xl:max-w-[184px] 2xl:max-w-[230px] text-xs font-medium py-1"
             title={activePreset?.name ?? 'Custom / Shared Scenario'}
             value={isPreset ? scenarioId : ''}
             onChange={(e) => {
@@ -196,12 +196,12 @@ export function TopBar({
         <div
           role="group"
           aria-label="Topology Mode"
-          className="rf-seg-group shrink-0"
+          className="rf-seg-group w-full sm:w-auto sm:shrink-0"
         >
           <button
             type="button"
             onClick={() => onChangeMode('ptp')}
-            className="rf-seg-btn text-[11px] px-2 py-1"
+            className="rf-seg-btn flex-1 sm:flex-initial text-[11px] px-2 py-1"
             aria-pressed={mode === 'ptp'}
           >
             Point-to-Point
@@ -209,7 +209,7 @@ export function TopBar({
           <button
             type="button"
             onClick={() => onChangeMode('relay')}
-            className="rf-seg-btn text-[11px] px-2 py-1"
+            className="rf-seg-btn flex-1 sm:flex-initial text-[11px] px-2 py-1"
             aria-pressed={mode === 'relay'}
           >
             Repeater Relay
