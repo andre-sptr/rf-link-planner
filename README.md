@@ -69,7 +69,7 @@ The Radio & Model tab shows the imported type, azimuth, downtilt and sector beam
 
 ## Quick Start & Verification
 
-Use **Node.js 22.12+ on the 22.x line, 24.x or 26.x** for the locked Vite toolchain.
+Use **Node.js 22.12+ on the 22.x line, or 24.x and later** for the locked Vite toolchain.
 
 ```bash
 npm install
