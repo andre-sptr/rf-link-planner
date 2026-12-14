@@ -78,16 +78,19 @@ npm test
 npm run build
 ```
 
-Run locally in development mode (Vite on `127.0.0.1:5173`, Fastify API on `127.0.0.1:3003`):
+Run these commands in separate terminals on a development machine. Vite listens on `127.0.0.1:5173`. The API uses `127.0.0.1:3003`, which is already occupied by PM2 on the VPS.
 
 ```bash
+# Terminal 1
 npm run dev:api
+
+# Terminal 2
 npm run dev:web
 ```
 
 ## Production Deployment (1Panel + PM2)
 
-1. Start the elevation API via PM2:
+1. On first installation, start the built elevation API via PM2. For an existing installation, check `pm2 status rf-link-planner-api` and confirm any production restart with the operator.
    ```bash
    pm2 start deploy/ecosystem.config.cjs
    pm2 save
