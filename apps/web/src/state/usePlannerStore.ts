@@ -12,6 +12,7 @@ import {
 import {
   decodeScenarioFromParam,
   encodeScenarioToParam,
+  importAntennaLab,
   sanitizeScenario,
 } from '../lib/shareCodec';
 
@@ -80,6 +81,7 @@ function writeActiveDraft(scenario: LinkScenario): void {
 function loadInitialState(): {
   scenario: LinkScenario;
   invalidUrlWarning: boolean;
+  preview?: boolean;
 } {
   if (typeof window === 'undefined') {
     return {
@@ -108,10 +110,12 @@ function loadInitialState(): {
     }
   }
 
-  return {
-    scenario: readActiveDraft() ?? cloneScenario(DEMO_SCENARIOS[0]!),
-    invalidUrlWarning: false,
-  };
+  const base = readActiveDraft() ?? cloneScenario(DEMO_SCENARIOS[0]!);
+  if (params.get('source') === 'antennalab') {
+    const imported = importAntennaLab(params, base);
+    return { scenario: imported ?? base, invalidUrlWarning: !imported, preview: true };
+  }
+  return { scenario: base, invalidUrlWarning: false };
 }
 
 export function usePlannerStore() {
@@ -122,15 +126,15 @@ export function usePlannerStore() {
   );
   const [toastMessage, setToastMessage] = useState<string | null>(
     initial.invalidUrlWarning
-      ? 'Shared URL was invalid or corrupted — loaded default scenario.'
+      ? 'Shared URL was invalid or corrupted. Using the current workspace.'
       : null,
   );
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      writeActiveDraft(scenario);
-    }
-  }, [scenario]);
+    // Opening an external link must not overwrite the draft before the first edit.
+    if (initial.preview && scenario === initial.scenario) return;
+    if (typeof window !== 'undefined') writeActiveDraft(scenario);
+  }, [initial, scenario]);
 
   useEffect(() => {
     if (!toastMessage) return;

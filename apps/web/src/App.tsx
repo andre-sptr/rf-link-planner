@@ -14,7 +14,8 @@ function isWorkbenchLocation(loc: { pathname: string; search: string }): boolean
     return true;
   }
   const params = new URLSearchParams(loc.search);
-  return params.has('s') || params.has('preset') || params.has('dialog');
+  return params.has('s') || params.has('preset') || params.has('dialog') ||
+    params.get('source') === 'antennalab';
 }
 
 function WorkbenchLoadingFallback() {

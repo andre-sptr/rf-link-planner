@@ -159,3 +159,41 @@ export function decodeScenarioFromParam(param: string): LinkScenario | null {
     return null;
   }
 }
+
+// AntennaLab sends the channel and TX settings only. Keep the rest of the link intact.
+export function importAntennaLab(params: URLSearchParams, base: LinkScenario): LinkScenario | null {
+  const type = params.get('antennaType');
+  if (!type || !['dipole', 'omni', 'yagi', 'patch', 'dish', 'sector'].includes(type)) return null;
+
+  function read(key: string, min: number, max: number) {
+    const raw = params.get(key)?.trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= min && value <= max ? value : null;
+  }
+
+  const frequencyMhz = read('freq', 100, 6000);
+  const antennaGainDbi = read('gain', 2.15, 30);
+  const txPowerDbm = read('txPower', 10, 46);
+  const antennaHeightM = read('towerHeight', 2, 40);
+  const azimuth = read('azimuth', 0, 360);
+  const tilt = read('downtilt', -15, 15);
+  if (frequencyMhz === null || antennaGainDbi === null || txPowerDbm === null ||
+      antennaHeightM === null || azimuth === null || tilt === null) return null;
+
+  let description = `AntennaLab ${type} · azimuth ${azimuth}° · downtilt ${tilt}°`;
+  if (type === 'sector') {
+    const beamwidth = params.get('beamwidth');
+    if (!beamwidth || !['65', '90', '120'].includes(beamwidth)) return null;
+    description += ` · beamwidth ${beamwidth}°`;
+  }
+
+  return {
+    ...base,
+    id: 'antennalab',
+    name: `AntennaLab ${type} · ${frequencyMhz} MHz`,
+    description,
+    tx: { ...base.tx, antennaGainDbi, txPowerDbm, antennaHeightM },
+    propagation: { ...base.propagation, frequencyMhz },
+  };
+}

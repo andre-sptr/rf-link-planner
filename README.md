@@ -45,6 +45,12 @@ flowchart LR
 | `Cmd/Ctrl + \` | Toggle the Left Inspector Drawer |
 | `Cmd/Ctrl + .` | Toggle Presentation / Zen mode (full-bleed map) |
 
+### AntennaLab 3D import
+
+A link such as `/?source=antennalab&antennaType=sector&freq=2450&gain=15&txPower=32&azimuth=75&downtilt=-3&towerHeight=19&beamwidth=65` opens the workbench. It updates the channel frequency (MHz), TX gain (dBi), TX power (dBm) and TX antenna height (m) in the active draft, or uses the default route if there is no draft. Site coordinates, RX and repeater settings stay unchanged. Opening the link preserves the stored draft until you edit or save the imported scenario.
+
+The Radio & Model tab shows the imported type, azimuth, downtilt and sector beamwidth as reference information. Link budgets use the supplied gain without a directional correction. Incomplete or out-of-range imports show a warning and leave the draft intact. A shared scenario (`s`) or recognized preset takes precedence.
+
 ## API Endpoints
 
 | Method & Path | Description |
@@ -63,7 +69,7 @@ flowchart LR
 
 ## Quick Start & Verification
 
-Requires **Node.js `>= 22.0.0`**:
+Use **Node.js 22.12+ on the 22.x line, 24.x or 26.x** for the locked Vite toolchain.
 
 ```bash
 npm install

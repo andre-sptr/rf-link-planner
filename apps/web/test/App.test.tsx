@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DEMO_SCENARIOS, cloneScenario } from '@linksight/rf-engine';
 import { encodeScenarioToParam } from '../src/lib/shareCodec';
@@ -256,5 +256,47 @@ describe('LinkSight RF workbench App', () => {
     expect(satBtn.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(satBtn);
     expect(satBtn.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('AntennaLab handoff', () => {
+  beforeEach(() => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      clear: () => storage.clear(),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const query = '?source=antennalab&antennaType=sector&freq=2450.5&gain=15.5&txPower=32&azimuth=75&downtilt=-3&beamwidth=65&towerHeight=19';
+
+  it('opens the planner, applies the TX settings and keeps orientation as reference', async () => {
+    mockElevationFetch();
+    window.history.replaceState(null, '', '/' + query);
+    render(<App />);
+    const tower = await screen.findByLabelText<HTMLInputElement>('Tower (m)', { selector: '#site-tx-agl' });
+    expect(tower.value).toBe('19');
+    fireEvent.click(screen.getByRole('tab', { name: 'Radio & Model' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Frequency (MHz)').value).toBe('2450.5');
+    expect(screen.getByLabelText<HTMLInputElement>('Antenna Gain (dBi)').value).toBe('15.5');
+    expect(screen.getByText(/sector.*75°.*-3°.*65°/i)).toBeTruthy();
+    expect(window.localStorage.getItem('linksight-active-draft-v1')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Point-to-Point' }));
+    const saved = JSON.parse(window.localStorage.getItem('linksight-active-draft-v1')!);
+    expect(saved.tx.txPowerDbm).toBe(32);
+    expect(saved.rx).toEqual(DEMO_SCENARIOS[0]!.rx);
+  });
+
+  it('rejects incomplete numeric data without changing the existing draft', () => {
+    mockElevationFetch();
+    const draft = cloneScenario(DEMO_SCENARIOS[0]!);
+    draft.tx.antennaHeightM = 43;
+    window.localStorage.setItem('linksight-active-draft-v1', JSON.stringify(draft));
+    window.history.replaceState(null, '', query.replace('2450.5', ''));
+    render(<WorkbenchApp />);
+    expect(screen.getByLabelText<HTMLInputElement>('Tower (m)', { selector: '#site-tx-agl' }).value).toBe('43');
+    expect(screen.getByText(/invalid or corrupted/i)).toBeTruthy();
   });
 });

@@ -514,6 +514,11 @@ export function InspectorPanel({
 
               <fieldset className="rf-module space-y-2.5 text-xs">
                 <legend className="visually-hidden">RF Channel &amp; Propagation</legend>
+                {scenario.description.startsWith('AntennaLab ') && (
+                  <p className="text-xs leading-relaxed">
+                    {scenario.description}. Orientation is for reference only. The budget uses the entered gain.
+                  </p>
+                )}
                 <div className="rf-module-header">
                   <span className="font-semibold">RF Channel &amp; Propagation</span>
                   <span
