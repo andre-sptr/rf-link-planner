@@ -200,6 +200,89 @@ function SiteEditorBlock({
   );
 }
 
+function AntennaAimBlock({
+  site,
+  targetName,
+  bearingDeg,
+  elevationDeg,
+  lossDb,
+  onChange,
+}: {
+  site: SiteNode;
+  targetName: string;
+  bearingDeg: number;
+  elevationDeg: number;
+  lossDb: number;
+  onChange: (patch: Partial<SiteNode>) => void;
+}) {
+  const pattern = site.antennaPattern;
+  if (!pattern) return null;
+
+  const end = site.role.toUpperCase();
+  const beamwidth = pattern.sectorBeamwidthDeg ? ` ${pattern.sectorBeamwidthDeg}°` : '';
+  const aim = () =>
+    onChange({
+      antennaPattern: {
+        ...pattern,
+        azimuthDeg: Number(bearingDeg.toFixed(1)) % 360,
+        downtiltDeg: Number(Math.max(-15, Math.min(15, -elevationDeg)).toFixed(1)),
+      },
+    });
+
+  return (
+    <fieldset className="rf-module space-y-2.5 text-xs">
+      <legend className="visually-hidden">{end} Antenna Direction</legend>
+      <div className="rf-module-header">
+        <span className="font-semibold">{end} Antenna Direction</span>
+        <span
+          className="font-mono-num text-[10.5px]"
+          style={{ color: lossDb >= 3 ? 'var(--status-marginal)' : 'var(--text-secondary)' }}
+        >
+          Pattern loss {lossDb.toFixed(1)} dB
+        </span>
+      </div>
+      <p className="leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+        {`AntennaLab ${pattern.type}${beamwidth} pattern. The path to ${targetName} runs at ${bearingDeg.toFixed(1)}° from true north.`}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <NumericField
+          id={`${site.role}-ant-azimuth`}
+          label="Azimuth (° true)"
+          value={pattern.azimuthDeg}
+          min={0}
+          max={360}
+          step="0.1"
+          errorText="0 to 360°"
+          onCommit={(v) => onChange({ antennaPattern: { ...pattern, azimuthDeg: v } })}
+        />
+        <NumericField
+          id={`${site.role}-ant-downtilt`}
+          label="Downtilt (°)"
+          value={pattern.downtiltDeg}
+          min={-15}
+          max={15}
+          step="0.1"
+          errorText="-15 to 15°"
+          onCommit={(v) => onChange({ antennaPattern: { ...pattern, downtiltDeg: v } })}
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={aim} className="rf-btn-subtle">
+          <Crosshair className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>Aim along path</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange({ antennaPattern: undefined })}
+          className="rf-btn-subtle"
+        >
+          <span>Ignore direction</span>
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
 export function InspectorPanel({
   scenario,
   analysis,
@@ -241,6 +324,9 @@ export function InspectorPanel({
   const rxGround =
     analysis.hops[analysis.hops.length - 1]?.rxSite.groundElevationM ??
     scenario.rx.groundElevationM;
+
+  const firstHop = analysis.hops[0]!;
+  const lastHop = analysis.hops[analysis.hops.length - 1]!;
 
   const hopsNeedingHeight = analysis.hops.filter((h) => h.heightAdvisor.needed);
 
@@ -514,11 +600,6 @@ export function InspectorPanel({
 
               <fieldset className="rf-module space-y-2.5 text-xs">
                 <legend className="visually-hidden">RF Channel &amp; Propagation</legend>
-                {scenario.description.startsWith('AntennaLab ') && (
-                  <p className="text-xs leading-relaxed">
-                    {scenario.description}. Orientation is for reference only. The budget uses the entered gain.
-                  </p>
-                )}
                 <div className="rf-module-header">
                   <span className="font-semibold">RF Channel &amp; Propagation</span>
                   <span
@@ -671,6 +752,23 @@ export function InspectorPanel({
                   />
                 </div>
               </fieldset>
+
+              <AntennaAimBlock
+                site={scenario.tx}
+                targetName={firstHop.rxSite.name}
+                bearingDeg={firstHop.forwardAzimuthDeg}
+                elevationDeg={firstHop.txElevationDeg}
+                lossDb={firstHop.txPatternLossDb}
+                onChange={(patch) => onUpdateSite('tx', patch)}
+              />
+              <AntennaAimBlock
+                site={scenario.rx}
+                targetName={lastHop.txSite.name}
+                bearingDeg={lastHop.reverseAzimuthDeg}
+                elevationDeg={lastHop.rxElevationDeg}
+                lossDb={lastHop.rxPatternLossDb}
+                onChange={(patch) => onUpdateSite('rx', patch)}
+              />
 
               <fieldset className="rf-module space-y-2.5 text-xs">
                 <legend className="visually-hidden">Radio &amp; Feeder Hardware</legend>

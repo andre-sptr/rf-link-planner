@@ -49,7 +49,9 @@ flowchart LR
 
 A link such as `/?source=antennalab&antennaType=sector&freq=2450&gain=15&txPower=32&azimuth=75&downtilt=-3&towerHeight=19&beamwidth=65` opens the workbench. It updates the channel frequency (MHz), TX gain (dBi), TX power (dBm) and TX antenna height (m) in the active draft, or uses the default route if there is no draft. Site coordinates, RX and repeater settings stay unchanged. Opening the link preserves the stored draft until you edit or save the imported scenario.
 
-The Radio & Model tab shows the imported type, azimuth, downtilt and sector beamwidth as reference information. Link budgets use the supplied gain without a directional correction. Incomplete or out-of-range imports show a warning and leave the draft intact. A shared scenario (`s`) or recognized preset takes precedence.
+The link budget subtracts the antenna's off-axis loss in the direction of the path. The pattern shapes match AntennaLab, and the path elevation uses terrain, mast heights and the k-factor. AntennaLab measures azimuth clockwise from east, so the import adds 90° to get a bearing from true north. `azimuth=75` becomes 165°. EIRP stays at its peak value, and the loss appears as a separate budget line. A loss of 3 dB or more also raises a notice.
+
+The Radio & Model tab lets you edit azimuth and downtilt, aim the antenna along the path, or ignore direction and use the full gain. The pattern follows the antenna when you swap TX and RX, and it is kept in drafts and shared links. Equipment profiles clear it. These are simplified pattern models, so use the manufacturer's pattern data for final design. Incomplete or out-of-range imports show a warning and leave the draft intact. A shared scenario (`s`) or recognized preset takes precedence.
 
 ## API Endpoints
 

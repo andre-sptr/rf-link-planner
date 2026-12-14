@@ -1,7 +1,10 @@
 import {
   CABLE_LIBRARY,
   DEMO_SCENARIOS,
+  antennaLabAzimuthToBearing,
   cloneScenario,
+  type AntennaPattern,
+  type AntennaPatternType,
   type CableTypeId,
   type HataEnvironment,
   type LinkMode,
@@ -43,6 +46,36 @@ function sanitizeString(value: unknown, fallback: string, maxLen = 80): string {
   return trimmed.length > 0 ? trimmed.slice(0, maxLen) : fallback;
 }
 
+const ANTENNA_TYPES: readonly AntennaPatternType[] = [
+  'dipole',
+  'omni',
+  'yagi',
+  'patch',
+  'dish',
+  'sector',
+];
+
+function toSectorBeamwidth(value: unknown): 65 | 90 | 120 | undefined {
+  const n = Number(value);
+  return n === 65 || n === 90 || n === 120 ? n : undefined;
+}
+
+function sanitizePattern(raw: unknown): AntennaPattern | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const type = ANTENNA_TYPES.find((t) => t === obj.type);
+  if (!type) return undefined;
+  const pattern: AntennaPattern = {
+    type,
+    azimuthDeg: clampNum(obj.azimuthDeg, 0, 0, 360),
+    downtiltDeg: clampNum(obj.downtiltDeg, 0, -15, 15),
+  };
+  if (type === 'sector') {
+    pattern.sectorBeamwidthDeg = toSectorBeamwidth(obj.sectorBeamwidthDeg) ?? 90;
+  }
+  return pattern;
+}
+
 function sanitizeSite(raw: unknown, fallback: SiteNode): SiteNode {
   if (!raw || typeof raw !== 'object') return fallback;
   const obj = raw as Record<string, unknown>;
@@ -57,8 +90,13 @@ function sanitizeSite(raw: unknown, fallback: SiteNode): SiteNode {
       ? (cableCandidate as CableTypeId)
       : fallback.cableType;
 
+  // One repeater antenna cannot describe both hops, so only TX and RX carry a pattern.
+  const antennaPattern =
+    fallback.role === 'repeater' ? undefined : sanitizePattern(obj.antennaPattern);
+
   return {
     ...fallback,
+    ...(antennaPattern && { antennaPattern }),
     name: sanitizeString(obj.name, fallback.name, 60),
     coords: {
       lat: clampNum(coordsObj.lat, fallback.coords.lat, -85, 85),
@@ -162,8 +200,8 @@ export function decodeScenarioFromParam(param: string): LinkScenario | null {
 
 // AntennaLab sends the channel and TX settings only. Keep the rest of the link intact.
 export function importAntennaLab(params: URLSearchParams, base: LinkScenario): LinkScenario | null {
-  const type = params.get('antennaType');
-  if (!type || !['dipole', 'omni', 'yagi', 'patch', 'dish', 'sector'].includes(type)) return null;
+  const type = ANTENNA_TYPES.find((t) => t === params.get('antennaType'));
+  if (!type) return null;
 
   function read(key: string, min: number, max: number) {
     const raw = params.get(key)?.trim();
@@ -181,19 +219,23 @@ export function importAntennaLab(params: URLSearchParams, base: LinkScenario): L
   if (frequencyMhz === null || antennaGainDbi === null || txPowerDbm === null ||
       antennaHeightM === null || azimuth === null || tilt === null) return null;
 
-  let description = `AntennaLab ${type} · azimuth ${azimuth}° · downtilt ${tilt}°`;
+  const antennaPattern: AntennaPattern = {
+    type,
+    azimuthDeg: antennaLabAzimuthToBearing(azimuth),
+    downtiltDeg: tilt,
+  };
   if (type === 'sector') {
-    const beamwidth = params.get('beamwidth');
-    if (!beamwidth || !['65', '90', '120'].includes(beamwidth)) return null;
-    description += ` · beamwidth ${beamwidth}°`;
+    const beamwidth = toSectorBeamwidth(params.get('beamwidth'));
+    if (!beamwidth) return null;
+    antennaPattern.sectorBeamwidthDeg = beamwidth;
   }
 
   return {
     ...base,
     id: 'antennalab',
     name: `AntennaLab ${type} · ${frequencyMhz} MHz`,
-    description,
-    tx: { ...base.tx, antennaGainDbi, txPowerDbm, antennaHeightM },
+    description: `TX ${type} antenna imported from AntennaLab 3D.`,
+    tx: { ...base.tx, antennaGainDbi, txPowerDbm, antennaHeightM, antennaPattern },
     propagation: { ...base.propagation, frequencyMhz },
   };
 }

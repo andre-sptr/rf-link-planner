@@ -272,7 +272,7 @@ describe('AntennaLab handoff', () => {
 
   const query = '?source=antennalab&antennaType=sector&freq=2450.5&gain=15.5&txPower=32&azimuth=75&downtilt=-3&beamwidth=65&towerHeight=19';
 
-  it('opens the planner, applies the TX settings and keeps orientation as reference', async () => {
+  it('opens the planner, applies the TX settings and computes the antenna direction', async () => {
     mockElevationFetch();
     window.history.replaceState(null, '', '/' + query);
     render(<App />);
@@ -281,12 +281,37 @@ describe('AntennaLab handoff', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Radio & Model' }));
     expect(screen.getByLabelText<HTMLInputElement>('Frequency (MHz)').value).toBe('2450.5');
     expect(screen.getByLabelText<HTMLInputElement>('Antenna Gain (dBi)').value).toBe('15.5');
-    expect(screen.getByText(/sector.*75°.*-3°.*65°/i)).toBeTruthy();
+    // AntennaLab 75° is measured from east, so the compass bearing is 165°.
+    const azimuth = screen.getByLabelText<HTMLInputElement>('Azimuth (° true)');
+    expect(azimuth.value).toBe('165');
+    expect(screen.getByLabelText<HTMLInputElement>('Downtilt (°)').value).toBe('-3');
+    expect(screen.getByText(/AntennaLab sector 65° pattern/)).toBeTruthy();
     expect(window.localStorage.getItem('linksight-active-draft-v1')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Point-to-Point' }));
     const saved = JSON.parse(window.localStorage.getItem('linksight-active-draft-v1')!);
     expect(saved.tx.txPowerDbm).toBe(32);
+    expect(saved.tx.antennaPattern).toEqual({
+      type: 'sector', azimuthDeg: 165, downtiltDeg: -3, sectorBeamwidthDeg: 65,
+    });
     expect(saved.rx).toEqual(DEMO_SCENARIOS[0]!.rx);
+  });
+
+  it('aims the imported antenna along the path and can drop the pattern', () => {
+    mockElevationFetch();
+    window.history.replaceState(null, '', '/planner' + query);
+    render(<WorkbenchApp />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Radio & Model' }));
+    const loss = () => Number(screen.getByText(/^Pattern loss/).textContent!.match(/[\d.]+/)![0]);
+    expect(loss()).toBeGreaterThan(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Aim along path' }));
+    expect(loss()).toBeLessThan(0.1);
+    fireEvent.click(screen.getByRole('tab', { name: 'Link Budget' }));
+    expect(screen.getByText('TX Antenna Pattern Loss')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Radio & Model' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ignore direction' }));
+    expect(screen.queryByText(/^Pattern loss/)).toBeNull();
+    const saved = JSON.parse(window.localStorage.getItem('linksight-active-draft-v1')!);
+    expect(saved.tx.antennaPattern).toBeUndefined();
   });
 
   it('rejects incomplete numeric data without changing the existing draft', () => {

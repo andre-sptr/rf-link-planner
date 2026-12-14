@@ -28,6 +28,24 @@ export type ElevationSource =
   | 'mixed-cache'
   | 'synthetic-fallback';
 
+export type AntennaPatternType =
+  | 'dipole'
+  | 'omni'
+  | 'yagi'
+  | 'patch'
+  | 'dish'
+  | 'sector';
+
+export interface AntennaPattern {
+  type: AntennaPatternType;
+  /** True bearing of the boresight, clockwise from north. */
+  azimuthDeg: number;
+  /** Positive values point below the horizon. */
+  downtiltDeg: number;
+  /** Sector antennas only. */
+  sectorBeamwidthDeg?: 65 | 90 | 120;
+}
+
 export interface SiteNode {
   id: string;
   name: string;
@@ -42,6 +60,8 @@ export interface SiteNode {
   duplexerLossDb: number;
   txPowerDbm: number;
   rxSensitivityDbm: number;
+  /** Without a pattern, the full antenna gain applies in every direction. */
+  antennaPattern?: AntennaPattern;
 }
 
 export interface PropagationSettings {
@@ -120,6 +140,11 @@ export interface HopAnalysis {
   distanceKm: number;
   forwardAzimuthDeg: number;
   reverseAzimuthDeg: number;
+  /** Elevation angle from each antenna toward the other, positive above the horizon. */
+  txElevationDeg: number;
+  rxElevationDeg: number;
+  txPatternLossDb: number;
+  rxPatternLossDb: number;
   eirpDbm: number;
   txCableLossDb: number;
   rxCableLossDb: number;

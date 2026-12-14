@@ -21,6 +21,27 @@ describe('shareCodec URL serializer', () => {
     expect(decoded!.propagation.kFactor).toBeCloseTo(0.667, 3);
   });
 
+  it('keeps valid antenna patterns and drops or bounds bad ones', () => {
+    const scenario = cloneScenario(DEMO_SCENARIOS[0]!);
+    scenario.tx.antennaPattern = {
+      type: 'sector', azimuthDeg: 165, downtiltDeg: -3, sectorBeamwidthDeg: 65,
+    };
+    const round = decodeScenarioFromParam(encodeScenarioToParam(scenario))!;
+    expect(round.tx.antennaPattern).toEqual(scenario.tx.antennaPattern);
+    expect('antennaPattern' in round.rx).toBe(false);
+
+    const bad = structuredClone(scenario) as unknown as Record<string, Record<string, unknown>>;
+    bad.tx!.antennaPattern = { type: 'sector', azimuthDeg: 999, downtiltDeg: 'x', sectorBeamwidthDeg: 7 };
+    bad.rx!.antennaPattern = { type: 'constructor' };
+    bad.repeater!.antennaPattern = scenario.tx.antennaPattern;
+    const clean = decodeScenarioFromParam(encodeScenarioToParam(bad as unknown as typeof scenario))!;
+    expect(clean.tx.antennaPattern).toEqual({
+      type: 'sector', azimuthDeg: 360, downtiltDeg: 0, sectorBeamwidthDeg: 90,
+    });
+    expect(clean.rx.antennaPattern).toBeUndefined();
+    expect(clean.repeater.antennaPattern).toBeUndefined();
+  });
+
   it('rejects malformed, oversized, or missing-field payloads cleanly', () => {
     expect(decodeScenarioFromParam('')).toBeNull();
     expect(decodeScenarioFromParam('%%%invalid-base64%%%')).toBeNull();

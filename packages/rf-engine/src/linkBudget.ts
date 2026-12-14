@@ -1,8 +1,11 @@
+import { calculatePatternLossDb } from './antennaPattern.js';
 import { analyzeFresnelProfile } from './fresnel.js';
 import {
+  EARTH_RADIUS_KM,
   calculateBearingDeg,
   calculateDistanceKm,
   sampleGreatCirclePath,
+  toDegrees,
 } from './geodesy.js';
 import {
   calculateCableLossDb,
@@ -55,6 +58,24 @@ function evaluateHopVerdict(
   return fadeMarginDb >= targetFadeMarginDb ? 'pass' : 'marginal';
 }
 
+/** Elevation angle toward the far antenna over a k-factor earth. */
+function elevationAngleDeg(
+  fromTipM: number,
+  toTipM: number,
+  distanceKm: number,
+  kFactor: number,
+): number {
+  const slope = (toTipM - fromTipM) / (distanceKm * 1000);
+  return toDegrees(Math.atan(slope - distanceKm / (2 * kFactor * EARTH_RADIUS_KM)));
+}
+
+function patternNote(site: SiteNode, bearingDeg: number): string {
+  const offset = Math.abs(
+    ((bearingDeg - site.antennaPattern!.azimuthDeg + 540) % 360) - 180,
+  );
+  return `${offset.toFixed(0)} deg off azimuth, tilt ${site.antennaPattern!.downtiltDeg} deg`;
+}
+
 export function analyzeHop(
   hopId: 'direct' | 'hop1' | 'hop2',
   label: string,
@@ -94,6 +115,10 @@ export function analyzeHop(
       distanceKm: 0,
       forwardAzimuthDeg: 0,
       reverseAzimuthDeg: 0,
+      txElevationDeg: 0,
+      rxElevationDeg: 0,
+      txPatternLossDb: 0,
+      rxPatternLossDb: 0,
       eirpDbm,
       txCableLossDb,
       rxCableLossDb,
@@ -166,8 +191,56 @@ export function analyzeHop(
   const rainMarginDb = Math.max(0, propagation.rainMarginDb);
   const totalPathLossDb = modelPathLossDb + rainMarginDb;
 
+  const txTipM = (resolvedElevations[0] ?? 0) + txSite.antennaHeightM;
+  const rxTipM =
+    (resolvedElevations[resolvedElevations.length - 1] ?? 0) + rxSite.antennaHeightM;
+  const txElevationDeg = elevationAngleDeg(
+    txTipM,
+    rxTipM,
+    distanceKm,
+    propagation.kFactor,
+  );
+  const rxElevationDeg = elevationAngleDeg(
+    rxTipM,
+    txTipM,
+    distanceKm,
+    propagation.kFactor,
+  );
+
+  const txPatternLossDb = txSite.antennaPattern
+    ? calculatePatternLossDb(
+        txSite.antennaPattern,
+        txSite.antennaGainDbi,
+        forwardAzimuthDeg,
+        txElevationDeg,
+      )
+    : 0;
+  const rxPatternLossDb = rxSite.antennaPattern
+    ? calculatePatternLossDb(
+        rxSite.antennaPattern,
+        rxSite.antennaGainDbi,
+        reverseAzimuthDeg,
+        rxElevationDeg,
+      )
+    : 0;
+  for (const [end, loss] of [
+    ['TX', txPatternLossDb],
+    ['RX', rxPatternLossDb],
+  ] as const) {
+    if (loss >= 3) {
+      warnings.push(
+        `${end} antenna is not aimed along this path. Its pattern reduces the signal by ${loss.toFixed(1)} dB.`,
+      );
+    }
+  }
+
   const rslDbm =
-    eirpDbm - totalPathLossDb + rxSite.antennaGainDbi - rxTotalLineLoss;
+    eirpDbm -
+    txPatternLossDb -
+    totalPathLossDb +
+    rxSite.antennaGainDbi -
+    rxPatternLossDb -
+    rxTotalLineLoss;
   const fadeMarginDb = rslDbm - rxSite.rxSensitivityDbm;
 
   const verdict = evaluateHopVerdict(
@@ -214,6 +287,18 @@ export function analyzeHop(
       unit: 'dBm',
       category: 'summary',
     },
+    ...(txSite.antennaPattern
+      ? [
+          {
+            id: 'tx-pattern',
+            label: 'TX Antenna Pattern Loss',
+            valueDb: -txPatternLossDb,
+            unit: 'dB' as const,
+            category: 'tx' as const,
+            note: patternNote(txSite, forwardAzimuthDeg),
+          },
+        ]
+      : []),
     {
       id: 'fspl',
       label:
@@ -252,6 +337,18 @@ export function analyzeHop(
       category: 'rx',
       note: 'dBi',
     },
+    ...(rxSite.antennaPattern
+      ? [
+          {
+            id: 'rx-pattern',
+            label: 'RX Antenna Pattern Loss',
+            valueDb: -rxPatternLossDb,
+            unit: 'dB' as const,
+            category: 'rx' as const,
+            note: patternNote(rxSite, reverseAzimuthDeg),
+          },
+        ]
+      : []),
     {
       id: 'rx-cable',
       label: `RX Coax Loss (${rxSite.cableType}, ${rxSite.cableLengthM} m)`,
@@ -308,6 +405,10 @@ export function analyzeHop(
     distanceKm,
     forwardAzimuthDeg,
     reverseAzimuthDeg,
+    txElevationDeg,
+    rxElevationDeg,
+    txPatternLossDb,
+    rxPatternLossDb,
     eirpDbm,
     txCableLossDb,
     rxCableLossDb,
